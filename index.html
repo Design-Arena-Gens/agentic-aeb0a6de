@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eminem Rapping on Stage</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        #canvas {
+            border: 2px solid #333;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.1);
+            max-width: 100%;
+            max-height: 100vh;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            background: #e31b1b;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #b91515;
+        }
+
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div class="controls">
+        <button id="playBtn">Play</button>
+        <button id="pauseBtn">Pause</button>
+        <button id="resetBtn">Reset</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = 800;
+        canvas.height = 600;
+
+        let animationId;
+        let frame = 0;
+        let isPlaying = false;
+
+        // Character state
+        let armAngle = 0;
+        let armDirection = 1;
+        let headBob = 0;
+        let headBobDirection = 1;
+        let mouthOpen = false;
+        let bodyBounce = 0;
+        let bounceDirection = 1;
+
+        // Spotlight effect
+        let spotlightIntensity = 0.8;
+        let spotlightDirection = 1;
+
+        // Crowd
+        let crowdWave = 0;
+
+        function drawStage() {
+            // Background gradient
+            const bgGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            bgGradient.addColorStop(0, '#1a0033');
+            bgGradient.addColorStop(0.5, '#2d0052');
+            bgGradient.addColorStop(1, '#0a0014');
+            ctx.fillStyle = bgGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Spotlights
+            const spotlightGradient = ctx.createRadialGradient(
+                canvas.width / 2, 100, 50,
+                canvas.width / 2, 100, 400
+            );
+            spotlightGradient.addColorStop(0, `rgba(255, 255, 255, ${spotlightIntensity})`);
+            spotlightGradient.addColorStop(0.5, `rgba(200, 200, 255, ${spotlightIntensity * 0.3})`);
+            spotlightGradient.addColorStop(1, 'rgba(100, 100, 150, 0)');
+            ctx.fillStyle = spotlightGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Stage floor
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(0, 450, canvas.width, 150);
+
+            // Stage edge
+            ctx.fillStyle = '#ff0000';
+            ctx.fillRect(0, 445, canvas.width, 5);
+
+            // Stage lights
+            for (let i = 0; i < 10; i++) {
+                const x = (i * canvas.width / 9) + 40;
+                const lightColor = (frame + i * 10) % 60 < 30 ? '#ff0000' : '#ffff00';
+                ctx.fillStyle = lightColor;
+                ctx.beginPath();
+                ctx.arc(x, 460, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawCrowd() {
+            for (let i = 0; i < 20; i++) {
+                const x = i * 42;
+                const waveOffset = Math.sin(crowdWave + i * 0.5) * 10;
+
+                // Head
+                ctx.fillStyle = '#4a4a4a';
+                ctx.beginPath();
+                ctx.arc(x + 20, 520 + waveOffset, 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Raised arm
+                if (i % 3 === frame % 3) {
+                    ctx.strokeStyle = '#5a5a5a';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(x + 20, 528 + waveOffset);
+                    ctx.lineTo(x + 15, 505 + waveOffset);
+                    ctx.stroke();
+                }
+            }
+        }
+
+        function drawEminem() {
+            const centerX = canvas.width / 2;
+            const centerY = 280 + bodyBounce;
+
+            // Shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.beginPath();
+            ctx.ellipse(centerX, 450, 60, 15, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Legs
+            ctx.strokeStyle = '#2c3e50';
+            ctx.lineWidth = 12;
+            ctx.lineCap = 'round';
+
+            ctx.beginPath();
+            ctx.moveTo(centerX - 10, centerY + 70);
+            ctx.lineTo(centerX - 15, centerY + 140);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(centerX + 10, centerY + 70);
+            ctx.lineTo(centerX + 15, centerY + 140);
+            ctx.stroke();
+
+            // Shoes
+            ctx.fillStyle = '#000';
+            ctx.fillRect(centerX - 25, centerY + 138, 20, 10);
+            ctx.fillRect(centerX + 5, centerY + 138, 20, 10);
+
+            // Body (hoodie)
+            ctx.fillStyle = '#2c3e50';
+            ctx.beginPath();
+            ctx.moveTo(centerX - 40, centerY + 20);
+            ctx.lineTo(centerX - 35, centerY + 80);
+            ctx.lineTo(centerX + 35, centerY + 80);
+            ctx.lineTo(centerX + 40, centerY + 20);
+            ctx.closePath();
+            ctx.fill();
+
+            // Hoodie details
+            ctx.strokeStyle = '#1a252f';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY + 20);
+            ctx.lineTo(centerX, centerY + 80);
+            ctx.stroke();
+
+            // Arms
+            ctx.strokeStyle = '#2c3e50';
+            ctx.lineWidth = 10;
+
+            // Left arm (holding microphone)
+            ctx.beginPath();
+            ctx.moveTo(centerX - 35, centerY + 30);
+            ctx.lineTo(centerX - 55, centerY + 50 + Math.sin(armAngle) * 15);
+            ctx.lineTo(centerX - 45, centerY + 20 + Math.sin(armAngle) * 20);
+            ctx.stroke();
+
+            // Microphone
+            ctx.fillStyle = '#333';
+            ctx.fillRect(centerX - 50, centerY + 15 + Math.sin(armAngle) * 20, 8, 25);
+            ctx.fillStyle = '#888';
+            ctx.beginPath();
+            ctx.arc(centerX - 46, centerY + 12 + Math.sin(armAngle) * 20, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Right arm (gesturing)
+            ctx.beginPath();
+            ctx.moveTo(centerX + 35, centerY + 30);
+            ctx.lineTo(centerX + 60, centerY + 40 - Math.sin(armAngle) * 20);
+            ctx.lineTo(centerX + 75, centerY + 20 - Math.sin(armAngle) * 25);
+            ctx.stroke();
+
+            // Hands
+            ctx.fillStyle = '#ffdbac';
+            ctx.beginPath();
+            ctx.arc(centerX - 45, centerY + 20 + Math.sin(armAngle) * 20, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(centerX + 75, centerY + 20 - Math.sin(armAngle) * 25, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Neck
+            ctx.fillStyle = '#ffdbac';
+            ctx.fillRect(centerX - 10, centerY - 5, 20, 25);
+
+            // Head
+            ctx.fillStyle = '#ffdbac';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY - 20 + headBob, 35, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hood
+            ctx.fillStyle = '#2c3e50';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY - 20 + headBob, 38, Math.PI, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#1a252f';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY - 20 + headBob, 35, Math.PI, Math.PI * 2);
+            ctx.fill();
+
+            // Facial features
+            // Eyes
+            ctx.fillStyle = '#333';
+            ctx.beginPath();
+            ctx.arc(centerX - 12, centerY - 25 + headBob, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(centerX + 12, centerY - 25 + headBob, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eyebrows (intense look)
+            ctx.strokeStyle = '#654321';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(centerX - 18, centerY - 30 + headBob);
+            ctx.lineTo(centerX - 8, centerY - 28 + headBob);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(centerX + 8, centerY - 28 + headBob);
+            ctx.lineTo(centerX + 18, centerY - 30 + headBob);
+            ctx.stroke();
+
+            // Mouth (rapping)
+            ctx.fillStyle = mouthOpen ? '#000' : '#333';
+            ctx.beginPath();
+            if (mouthOpen) {
+                ctx.arc(centerX, centerY - 10 + headBob, 8, 0, Math.PI);
+            } else {
+                ctx.ellipse(centerX, centerY - 10 + headBob, 10, 3, 0, 0, Math.PI * 2);
+            }
+            ctx.fill();
+
+            // Goatee
+            ctx.fillStyle = '#654321';
+            ctx.beginPath();
+            ctx.ellipse(centerX, centerY - 2 + headBob, 6, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawSoundWaves() {
+            ctx.strokeStyle = 'rgba(255, 50, 50, 0.3)';
+            ctx.lineWidth = 2;
+
+            for (let i = 0; i < 3; i++) {
+                const radius = 50 + i * 30 + (frame % 30);
+                ctx.beginPath();
+                ctx.arc(canvas.width / 2 - 45, 280 + 20, radius, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawStage();
+            drawCrowd();
+            drawSoundWaves();
+            drawEminem();
+
+            // Update animations
+            armAngle += 0.15 * armDirection;
+            if (armAngle > Math.PI / 3 || armAngle < -Math.PI / 6) {
+                armDirection *= -1;
+            }
+
+            headBob += 0.3 * headBobDirection;
+            if (headBob > 5 || headBob < -5) {
+                headBobDirection *= -1;
+            }
+
+            bodyBounce += 0.4 * bounceDirection;
+            if (bodyBounce > 8 || bodyBounce < -8) {
+                bounceDirection *= -1;
+            }
+
+            if (frame % 8 === 0) {
+                mouthOpen = !mouthOpen;
+            }
+
+            spotlightIntensity += 0.02 * spotlightDirection;
+            if (spotlightIntensity > 0.9 || spotlightIntensity < 0.5) {
+                spotlightDirection *= -1;
+            }
+
+            crowdWave += 0.1;
+
+            frame++;
+
+            if (isPlaying) {
+                animationId = requestAnimationFrame(animate);
+            }
+        }
+
+        document.getElementById('playBtn').addEventListener('click', () => {
+            if (!isPlaying) {
+                isPlaying = true;
+                animate();
+            }
+        });
+
+        document.getElementById('pauseBtn').addEventListener('click', () => {
+            isPlaying = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            isPlaying = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            frame = 0;
+            armAngle = 0;
+            headBob = 0;
+            bodyBounce = 0;
+            crowdWave = 0;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawStage();
+            drawCrowd();
+            drawEminem();
+        });
+
+        // Initial draw
+        drawStage();
+        drawCrowd();
+        drawEminem();
+
+        // Auto-start animation
+        setTimeout(() => {
+            isPlaying = true;
+            animate();
+        }, 500);
+    </script>
+</body>
+</html>
